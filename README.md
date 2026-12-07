@@ -47,7 +47,8 @@ kept so a customer's published web services keep answering during the move. They
 
 ## Install
 
-1. Download the `.app` from the [latest release](https://github.com/coolOrangeLabs/powergate-business-central-extension/releases/latest).
+1. Download `COOLORANGE_PowerGate_<version>.zip` from the [latest release](https://github.com/coolOrangeLabs/powergate-business-central-extension/releases/latest) and unpack it: it holds the `.app`
+   (GitHub does not take a file ending in `.app` as a release asset).
 2. In Business Central, open **Extension Management**, choose *Manage > **Upload Extension***, pick the `.app` and
    deploy it for the current version. A newer version is uploaded the same way and replaces the old one.
 3. **Register an Entra app** for service-to-service access: in the Azure portal, an app registration with the
@@ -81,7 +82,7 @@ PerTenantExtensionCop and UICop into `COOLORANGE_PowerGate_<version>.app` at the
 SDK, `curl`, `unzip` and `python3`; it runs on macOS, Linux and Windows (Git Bash). `scripts/build.sh --clean` forgets
 the cached compiler and symbols first.
 
-The `.app` is not committed: a release carries it.
+The `.app` is not committed: a release carries it, in a zip.
 
 ## Release
 
@@ -94,8 +95,8 @@ The `.app` is not committed: a release carries it.
    ```
 
 3. The workflow `.github/workflows/release.yml` checks that the tag equals `app.json`'s version, builds the extension
-   and creates the GitHub release with the `.app` attached. Run it by hand on a tag (*Run workflow*, the tag picked as
-   the ref) to build that tag again and replace the release's `.app`.
+   and creates the GitHub release with the `.app` attached in a zip. Run it by hand on a tag (*Run workflow*, the tag picked as
+   the ref) to build that tag again and replace the release's zip.
 
 The powerGate App links to `releases/latest`, so it needs no change for a new release of the extension.
 

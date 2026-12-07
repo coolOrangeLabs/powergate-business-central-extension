@@ -1,5 +1,5 @@
 # Builds the extension and releases it: a pushed tag v<app.json version> (v2.0.3.0) becomes a GitHub release with the
-# .app attached. Run it by hand (workflow_dispatch) on a tag to build that tag again and replace the release's .app.
+# .app attached in a zip (GitHub does not take a file ending in .app as a release asset). Run it by hand (workflow_dispatch) on a tag to build that tag again and replace the release's .app.
 name: Release
 
 on:
@@ -48,9 +48,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
-          app="$(ls ./*.app)"
+          app="$(basename "$(ls ./*.app)")"
+          zip="${app%.app}.zip"
+          zip -j "$zip" "$app"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$app" --clobber
+            gh release upload "$TAG" "$zip" --clobber
           else
-            gh release create "$TAG" "$app" --title "$TAG" --generate-notes --verify-tag
+            gh release create "$TAG" "$zip" --title "$TAG" --generate-notes --verify-tag
           fi
