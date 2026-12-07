@@ -1,0 +1,7 @@
+.alpackages/
+.snapshots/
+Translations/
+*.g.xlf
+
+# Built by scripts/build.sh; releases carry the .app
+*.app

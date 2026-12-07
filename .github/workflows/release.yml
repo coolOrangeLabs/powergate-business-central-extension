@@ -1,0 +1,56 @@
+# Builds the extension and releases it: a pushed tag v<app.json version> (v2.0.3.0) becomes a GitHub release with the
+# .app attached. Run it by hand (workflow_dispatch) on a tag to build that tag again and replace the release's .app.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Check the tag against app.json
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ "$REF_TYPE" != "tag" ]]; then
+            echo "::error::Run this workflow on a tag (v<app.json version>), not on a branch."
+            exit 1
+          fi
+          version="$(python3 -c 'import json; print(json.load(open("app.json", encoding="utf-8-sig"))["version"])')"
+          if [[ "$TAG" != "v$version" ]]; then
+            echo "::error::The tag $TAG does not match app.json's version $version: tag v$version, or raise the version."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: scripts/build.sh
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          app="$(ls ./*.app)"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$app" --clobber
+          else
+            gh release create "$TAG" "$app" --title "$TAG" --generate-notes --verify-tag
+          fi
