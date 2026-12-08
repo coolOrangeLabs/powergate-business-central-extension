@@ -1,6 +1,6 @@
 // api/coolorange/powergate/v1.0/companies({id})/items: an item with what powerGate reads and writes
 // beyond API v2.0 - replenishment, vendor, posting groups, its production BOM - and, to $expand in the same call,
-// its attributes, record links and picture. Keyed by the item's SystemId; filter by number to find one.
+// its attributes, record links, picture, variants and assembly BOM. Keyed by the item's SystemId; filter by number to find one.
 page 50100 "PG Items API"
 {
     PageType = API;
@@ -46,6 +46,8 @@ page 50100 "PG Items API"
                 field(vendorItemNumber; Rec."Vendor Item No.") { Caption = 'Vendor Item No.'; }
                 field(productionBomNumber; Rec."Production BOM No.") { Caption = 'Production BOM No.'; }
                 field(routingNumber; Rec."Routing No.") { Caption = 'Routing No.'; }
+                field(assemblyPolicy; Rec."Assembly Policy") { Caption = 'Assembly Policy'; }
+                field(assemblyBom; Rec."Assembly BOM") { Caption = 'Assembly BOM'; Editable = false; }
                 field(netWeight; Rec."Net Weight") { Caption = 'Net Weight'; }
                 field(grossWeight; Rec."Gross Weight") { Caption = 'Gross Weight'; }
                 field(unitPrice; Rec."Unit Price") { Caption = 'Unit Price'; }
@@ -65,6 +67,20 @@ page 50100 "PG Items API"
                     EntityName = 'itemLink';
                     EntitySetName = 'itemLinks';
                     SubPageLink = "Item Id" = field(SystemId);
+                }
+                part(variants; "PG Item Variants API")
+                {
+                    Caption = 'Variants';
+                    EntityName = 'itemVariant';
+                    EntitySetName = 'itemVariants';
+                    SubPageLink = "Item No." = field("No.");
+                }
+                part(assemblyBomComponents; "PG Assembly BOM API")
+                {
+                    Caption = 'Assembly BOM';
+                    EntityName = 'assemblyBomComponent';
+                    EntitySetName = 'assemblyBomComponents';
+                    SubPageLink = "Parent Item No." = field("No.");
                 }
                 part(picture; "PG Item Picture API")
                 {
