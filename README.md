@@ -1,8 +1,8 @@
 # coolOrange powerGate - the Business Central extension
 
 A Business Central extension (per-tenant extension, AL) that adds the API coolOrange powerGate reads and writes
-Business Central through: items with their attributes, record links and picture, production BOMs and their lines,
-and the lookups Business Central's standard API v2.0 lacks. In Business Central it shows as *PowerGate* by
+Business Central through: items with their attributes, record links, picture and variants, production BOMs and
+assembly BOMs, the next numbers of a No. Series, and the lookups Business Central's standard API v2.0 lacks. In Business Central it shows as *PowerGate* by
 *COOLORANGE*.
 
 ## Why
@@ -11,24 +11,28 @@ powerGate's Business Central App used to call ODataV4 web services that every cu
 Microsoft's pages (Item Card, Production BOM and its lines, …). Microsoft is retiring that route: from Business
 Central version 29 (2026 release wave 2) Microsoft's pages can no longer be published as SOAP services, and from
 version 30 (2027 release wave 1, April 2027) no longer as OData web services. What stays is Microsoft's standard API
-v2.0 and API pages and queries in an extension. The standard API cannot carry production BOMs, item attributes and
-record links, so this extension adds API pages for them on one route. Nothing has to be published on Business
+v2.0 and API pages and queries in an extension. The standard API cannot carry production and assembly BOMs, item
+attributes, record links or numbers drawn from a No. Series, so this extension adds API pages for them on one route. Nothing has to be published on Business
 Central's Web Services page.
 
 ## The API
 
 Route: `https://api.businesscentral.dynamics.com/v2.0/<tenant>/<environment>/api/coolorange/powergate/v1.0/companies(<company id>)/`,
 or the same without `companies(...)` and with `?company=<company id>`. The navigation properties are the parts' entity
-set names (`itemAttributes`, `itemLinks`, `productionBomLines`) and, for the picture, its entity name (`itemPicture`).
+set names (`itemAttributes`, `itemLinks`, `itemVariants`, `assemblyBomComponents`, `productionBomLines`) and, for
+the picture, its entity name (`itemPicture`).
 
 | Entity set | Source | Can |
 |---|---|---|
-| `items` | Item | read, create, update; `$expand=itemAttributes,itemLinks,itemPicture` |
+| `items` | Item | read, create, update; `$expand=itemAttributes,itemLinks,itemPicture,itemVariants,assemblyBomComponents` |
 | `items(<id>)/itemAttributes` | item attribute values by name | read, set (POST is an upsert), change, remove |
 | `items(<id>)/itemLinks` | record links (Type Link) by description | read, set (POST is an upsert), change, remove |
 | `items(<id>)/itemPicture` | the item's picture | read and replace `pictureContent` (PATCH, `If-Match: *`) |
 | `productionBoms` | Production BOM Header | read, create, update (also `status`, e.g. Certified); `$expand=productionBomLines` |
 | `productionBomLines` | Production BOM Line, every version (`versionCode` `''` is the BOM itself) | read, create (line number = last + 10000 when not given), update, delete |
+| `itemVariants`, also `items(<id>)/itemVariants` | Item Variant | read, create, update, delete; filter by `itemNumber` |
+| `assemblyBomComponents`, also `items(<id>)/assemblyBomComponents` | BOM Component (an item's assembly BOM) | read, create (line number = last + 10000 when not given), update, delete; filter by `parentItemNumber` |
+| `nextNumbers` | a No. Series | POST `{ "seriesCode": "ITEM" }` draws the next number (`number`); with `"count": n` (1 to 100) n numbers, all of them in `numbers`, comma-separated. Drawn through Business Central's No. Series, so two callers never get the same number. Nothing to read |
 | `routingLinks`, `genProductPostingGroups`, `inventoryPostingGroups` | lookups API v2.0 lacks | read |
 
 Document attachments, vendors, units of measure and item categories come from Business Central's standard API v2.0
@@ -63,12 +67,6 @@ kept so a customer's published web services keep answering during the move. They
 The lowest Business Central version it supports is `application` in `app.json` (26.0). It targets Business Central
 Online (`"target": "Cloud"`).
 
-## Who uses it
-
-The powerGate App for Business Central, `coolOrangeSamples/powergate-app-business-central` (a private repository):
-every workflow of that App calls this API, and its connection test reads one item through it. The App's page in
-powerGate's Marketplace links to this repository's latest release.
-
 ## Build
 
 ```bash
@@ -86,19 +84,17 @@ The `.app` is not committed: a release carries it, in a zip.
 
 ## Release
 
-1. Raise `version` in `app.json` (`2.0.3.0` > `2.0.4.0`) with the change, and merge it.
+1. Raise `version` in `app.json` (`2.1.0.0` > `2.1.1.0`) with the change, and merge it.
 2. Tag the commit with `v` and that version, and push the tag:
 
    ```bash
-   git tag v2.0.4.0
-   git push origin v2.0.4.0
+   git tag v2.1.1.0
+   git push origin v2.1.1.0
    ```
 
 3. The workflow `.github/workflows/release.yml` checks that the tag equals `app.json`'s version, builds the extension
    and creates the GitHub release with the `.app` attached in a zip. Run it by hand on a tag (*Run workflow*, the tag picked as
    the ref) to build that tag again and replace the release's zip.
-
-The powerGate App links to `releases/latest`, so it needs no change for a new release of the extension.
 
 ## Licence
 
