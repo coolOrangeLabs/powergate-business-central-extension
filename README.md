@@ -67,6 +67,22 @@ kept so a customer's published web services keep answering during the move. They
 The lowest Business Central version it supports is `application` in `app.json` (26.0). It targets Business Central
 Online (`"target": "Cloud"`).
 
+## Try it in Postman
+
+`postman/coolorange-business-central-extension-api.postman_collection.json` holds a request for every entity of this
+API (items with their attributes, links, picture, variants and assembly BOM, production BOMs and their lines, the next
+numbers of a No. Series, the lookups) and the few of Business Central's standard API v2.0 used beside it (units of
+measure, item categories, vendors, document attachments). It needs nothing but Business Central and the Entra app.
+
+1. Import the file into Postman.
+2. Fill the collection variables `tenantId`, `environment`, `clientId` and `clientSecret` (the secret as current
+   value only, so it is not shared with the collection).
+3. On the collection's *Authorization* tab, get a token and use it.
+4. Run *1 Start here > Companies*, copy the company's `id` into `companyId`, then run *Test the extension*.
+
+The requests that find or create a record keep its id in a variable, so the requests after them work without copying
+ids. *8 Next numbers* uses up real numbers of the series: run it on a test series or a sandbox.
+
 ## Build
 
 ```bash

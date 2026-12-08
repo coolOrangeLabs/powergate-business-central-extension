@@ -1,0 +1,2449 @@
+{
+  "info": {
+    "_postman_id": "cef8570e-7163-5cd9-b83d-6229df0563dc",
+    "name": "coolOrange Business Central extension API (coolorange/powergate/v1.0)",
+    "description": "The API that coolOrange's Business Central extension adds (`api/coolorange/powergate/v1.0`, version 2.1: items with their attributes, links, picture, variants and assembly BOM, production BOMs, the next numbers of a No. Series), and the few requests of Business Central's standard API v2.0 that are used beside it.\n\nThe extension: https://github.com/coolOrangeLabs/powergate-business-central-extension/releases/latest\n\n**Before the first request**\n\n1. Install the extension in the Business Central environment.\n2. Register an Entra app for service-to-service access (application permission *Dynamics 365 Business Central > API.ReadWrite.All*, admin consent, a client secret) and add it in Business Central under *Microsoft Entra Applications* with the permission sets D365 AUTOMATION and PG POWERGATE API.\n3. Fill the collection variables `tenantId`, `environment`, `clientId` and `clientSecret`. Keep the secret in the *current value* only, so it is not shared with the collection.\n4. On the collection's *Authorization* tab press *Get New Access Token*, then *Use Token*.\n5. Run *1 Start here > Companies* and copy the company's `id` into `companyId`.\n\n**How the address is built**\n\n`{{baseUrl}}` is `https://api.businesscentral.dynamics.com/v2.0/{{tenantId}}/{{environment}}/api`. Every request carries `?company={{companyId}}`, which selects the company for the extension's API and for the standard API alike.\n\n**Writing**\n\nA PATCH or DELETE needs `If-Match` with the record's `@odata.etag`. The requests here send `*`, which writes whatever the record's state is.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "oauth2",
+    "oauth2": [
+      {
+        "key": "grant_type",
+        "value": "client_credentials",
+        "type": "string"
+      },
+      {
+        "key": "accessTokenUrl",
+        "value": "https://login.microsoftonline.com/{{tenantId}}/oauth2/v2.0/token",
+        "type": "string"
+      },
+      {
+        "key": "clientId",
+        "value": "{{clientId}}",
+        "type": "string"
+      },
+      {
+        "key": "clientSecret",
+        "value": "{{clientSecret}}",
+        "type": "string"
+      },
+      {
+        "key": "scope",
+        "value": "https://api.businesscentral.dynamics.com/.default",
+        "type": "string"
+      },
+      {
+        "key": "client_authentication",
+        "value": "body",
+        "type": "string"
+      },
+      {
+        "key": "tokenName",
+        "value": "Business Central",
+        "type": "string"
+      },
+      {
+        "key": "addTokenTo",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "tenantId",
+      "value": "",
+      "description": "The Entra tenant: its id (a GUID) or its primary domain."
+    },
+    {
+      "key": "environment",
+      "value": "Production",
+      "description": "The environment's name, as the Business Central admin center lists it."
+    },
+    {
+      "key": "companyId",
+      "value": "",
+      "description": "The company's id (a GUID): from *1 Start here > Companies*, or from the powerGate Setup page in Business Central."
+    },
+    {
+      "key": "clientId",
+      "value": "",
+      "description": "The Entra app registration's client id."
+    },
+    {
+      "key": "clientSecret",
+      "value": "",
+      "type": "secret",
+      "description": "A client secret of that app registration. Keep it in the current value only."
+    },
+    {
+      "key": "baseUrl",
+      "value": "https://api.businesscentral.dynamics.com/v2.0/{{tenantId}}/{{environment}}/api"
+    },
+    {
+      "key": "itemNumber",
+      "value": "",
+      "description": "An item's number; set by hand or by the requests that find or create an item."
+    },
+    {
+      "key": "itemId",
+      "value": "",
+      "description": "Set by the requests that find or create an item."
+    },
+    {
+      "key": "bomNumber",
+      "value": "",
+      "description": "A production BOM's number."
+    },
+    {
+      "key": "bomId",
+      "value": ""
+    },
+    {
+      "key": "bomLineId",
+      "value": ""
+    },
+    {
+      "key": "attachmentId",
+      "value": ""
+    },
+    {
+      "key": "componentNumber",
+      "value": ""
+    },
+    {
+      "key": "assemblyLineId",
+      "value": ""
+    },
+    {
+      "key": "variantCode",
+      "value": "BLACK"
+    },
+    {
+      "key": "variantId",
+      "value": ""
+    },
+    {
+      "key": "seriesCode",
+      "value": "ITEM"
+    }
+  ],
+  "item": [
+    {
+      "name": "1 Start here",
+      "description": "Check the sign-in and find the company id. Run these first.",
+      "item": [
+        {
+          "name": "Companies",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v2.0/companies?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v2.0",
+                "companies"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "The companies of the environment, from Business Central's standard API. Copy the `id` of the company you work in into the collection variable `companyId`. The same id is on the extension's *powerGate Setup* page in Business Central. This request needs no `company` query, but sending it does no harm."
+          },
+          "response": []
+        },
+        {
+          "name": "Test the extension",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/items?company={{companyId}}&$top=1&$select=id,number,description",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "items"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$top",
+                  "value": "1"
+                },
+                {
+                  "key": "$select",
+                  "value": "id,number,description"
+                }
+              ]
+            },
+            "description": "Reads one item through the extension. 200 means the extension is installed, the Entra app has the permission set PG POWERGATE API, and the company id is right. 404 means the extension is not installed in this environment or the address is wrong."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const value = body.value && body.value[0] && body.value[0].id;",
+                  "if (value) pm.collectionVariables.set('itemId', value);",
+                  "const body = pm.response.json();",
+                  "const value = body.value && body.value[0] && body.value[0].number;",
+                  "if (value) pm.collectionVariables.set('itemNumber', value);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 Items",
+      "description": "`items`: the item card. Key: `id` (a GUID). Create and update are allowed, delete is not.",
+      "item": [
+        {
+          "name": "List items",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/items?company={{companyId}}&$top=20&$select=id,number,description,baseUnitOfMeasure,blocked,lastModifiedDateTime&$orderby=number",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "items"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$top",
+                  "value": "20"
+                },
+                {
+                  "key": "$select",
+                  "value": "id,number,description,baseUnitOfMeasure,blocked,lastModifiedDateTime"
+                },
+                {
+                  "key": "$orderby",
+                  "value": "number"
+                }
+              ]
+            },
+            "description": "A page of items. `$filter`, `$select`, `$orderby`, `$top` and `$skip` work as in Business Central's standard API."
+          },
+          "response": []
+        },
+        {
+          "name": "Find an item by number",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/items?company={{companyId}}&$filter=number eq '{{itemNumber}}'&$top=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "items"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$filter",
+                  "value": "number eq '{{itemNumber}}'"
+                },
+                {
+                  "key": "$top",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "The item with the number in `itemNumber`. An empty `value` means there is no such item. The test script keeps its `id` in `itemId` for the requests below."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const value = body.value && body.value[0] && body.value[0].id;",
+                  "if (value) pm.collectionVariables.set('itemId', value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Find an item with attributes and links",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/items?company={{companyId}}&$filter=number eq '{{itemNumber}}'&$top=1&$expand=itemAttributes,itemLinks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "items"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$filter",
+                  "value": "number eq '{{itemNumber}}'"
+                },
+                {
+                  "key": "$top",
+                  "value": "1"
+                },
+                {
+                  "key": "$expand",
+                  "value": "itemAttributes,itemLinks"
+                }
+              ]
+            },
+            "description": "The same, with the item's attributes and links in one answer."
+          },
+          "response": []
+        },
+        {
+          "name": "Read an item by id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/items({{itemId}})?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "items({{itemId}})"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "One item by its `id`."
+          },
+          "response": []
+        },
+        {
+          "name": "Create an item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/items?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "items"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Creates an item. `number` may be left out when the item's number series gives one. `baseUnitOfMeasure` is a unit's code. `type` is `Inventory` or `Service`. `replenishmentSystem` is `Purchase`, `Prod_x002E__x0020_Order` (Prod. Order), `Assembly` or `Transfer`; without it Business Central takes its own default (Purchase). A value with a space, a dot or a hyphen is written in OData's encoded form, as Business Central returns it. The posting groups and the item category are codes that must exist (see folder 6).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"number\": \"PG-POSTMAN-1\",\n  \"description\": \"Created from Postman\",\n  \"baseUnitOfMeasure\": \"PCS\",\n  \"type\": \"Inventory\",\n  \"netWeight\": 1.25,\n  \"itemCategoryCode\": \"MISC\",\n  \"inventoryPostingGroup\": \"FINISHED\",\n  \"genProdPostingGroup\": \"MANUFACT\",\n  \"replenishmentSystem\": \"Assembly\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const value = body.id;",
+                  "if (value) pm.collectionVariables.set('itemId', value);",
+                  "const body = pm.response.json();",
+                  "const value = body.number;",
+                  "if (value) pm.collectionVariables.set('itemNumber', value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update an item",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/items({{itemId}})?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "items({{itemId}})"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Changes the fields that are sent. `If-Match` carries the item's `@odata.etag`; `*` writes whatever the item's state is.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Changed from Postman\",\n  \"netWeight\": 1.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Link an item to its production BOM",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/items({{itemId}})?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "items({{itemId}})"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Sets the production BOM the item is made by (the BOM's number).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productionBomNumber\": \"{{bomNumber}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3 Item attributes, links and picture",
+      "description": "What hangs on an item: its attribute values, its links (record links with a URL) and its picture. All three are reached below `items({id})`.",
+      "item": [
+        {
+          "name": "List an item's attributes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/items({{itemId}})/itemAttributes?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "items({{itemId}})",
+                "itemAttributes"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "The item's attribute values. `name` is the attribute's name, `value` its value as text; `attributeType` and `unitOfMeasure` are read-only."
+          },
+          "response": []
+        },
+        {
+          "name": "Set an item attribute",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/items({{itemId}})/itemAttributes?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "items({{itemId}})",
+                "itemAttributes"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Gives the item a value for the attribute `name`. The attribute must exist in Business Central (*Item Attributes*); an attribute the item already has gets the new value.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Material (Surface)\",\n  \"value\": \"Steel\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List an item's links",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/items({{itemId}})/itemLinks?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "items({{itemId}})",
+                "itemLinks"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "The item's links. `description` names the link, `url` is its address."
+          },
+          "response": []
+        },
+        {
+          "name": "Set an item link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/items({{itemId}})/itemLinks?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "items({{itemId}})",
+                "itemLinks"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Adds a link to the item; a link with the same `description` gets the new `url`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Vault Thin Client\",\n  \"url\": \"https://example.com/vault/item/1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Read the picture's facts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/items({{itemId}})/itemPicture?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "items({{itemId}})",
+                "itemPicture"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "The picture's `mimeType`, `width` and `height`. Width and height 0 mean the item has no picture."
+          },
+          "response": []
+        },
+        {
+          "name": "Read the picture",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/items({{itemId}})/itemPicture/pictureContent?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "items({{itemId}})",
+                "itemPicture",
+                "pictureContent"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "The picture's bytes. Use *Send and Download* to save it."
+          },
+          "response": []
+        },
+        {
+          "name": "Write the picture",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "image/png"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/items({{itemId}})/itemPicture/pictureContent?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "items({{itemId}})",
+                "itemPicture",
+                "pictureContent"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Replaces the item's picture. Choose a picture file as the body and set `Content-Type` to its type.",
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": ""
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4 Production BOMs",
+      "description": "`productionBoms`: the header of a production BOM. Key: `id`. Create and update are allowed, delete is not. `status` is `New`, `Under_x0020_Development` (Under Development), `Certified` or `Closed`. A BOM and its lines can only be changed while it is not certified; it counts when it is.",
+      "item": [
+        {
+          "name": "List production BOMs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/productionBoms?company={{companyId}}&$top=20&$select=id,number,description,unitOfMeasureCode,status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "productionBoms"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$top",
+                  "value": "20"
+                },
+                {
+                  "key": "$select",
+                  "value": "id,number,description,unitOfMeasureCode,status"
+                }
+              ]
+            },
+            "description": "A page of production BOMs."
+          },
+          "response": []
+        },
+        {
+          "name": "Find a production BOM by number",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/productionBoms?company={{companyId}}&$filter=number eq '{{bomNumber}}'&$top=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "productionBoms"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$filter",
+                  "value": "number eq '{{bomNumber}}'"
+                },
+                {
+                  "key": "$top",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "The BOM with the number in `bomNumber`. The test script keeps its `id` in `bomId`."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const value = body.value && body.value[0] && body.value[0].id;",
+                  "if (value) pm.collectionVariables.set('bomId', value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Find a production BOM with its lines",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/productionBoms?company={{companyId}}&$filter=number eq '{{bomNumber}}'&$top=1&$expand=productionBomLines",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "productionBoms"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$filter",
+                  "value": "number eq '{{bomNumber}}'"
+                },
+                {
+                  "key": "$top",
+                  "value": "1"
+                },
+                {
+                  "key": "$expand",
+                  "value": "productionBomLines"
+                }
+              ]
+            },
+            "description": "The BOM and its lines in one answer."
+          },
+          "response": []
+        },
+        {
+          "name": "Create a production BOM",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/productionBoms?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "productionBoms"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Creates the header. `unitOfMeasureCode` is a unit's code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"number\": \"PG-POSTMAN-1\",\n  \"description\": \"Created from Postman\",\n  \"unitOfMeasureCode\": \"PCS\",\n  \"status\": \"New\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const value = body.id;",
+                  "if (value) pm.collectionVariables.set('bomId', value);",
+                  "const body = pm.response.json();",
+                  "const value = body.number;",
+                  "if (value) pm.collectionVariables.set('bomNumber', value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reopen a production BOM",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/productionBoms({{bomId}})?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "productionBoms({{bomId}})"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Sets the status so that the BOM and its lines can be changed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Under_x0020_Development\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update a production BOM",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/productionBoms({{bomId}})?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "productionBoms({{bomId}})"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Changes the fields that are sent.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Changed from Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Certify a production BOM",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/productionBoms({{bomId}})?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "productionBoms({{bomId}})"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Sets the status to `Certified`. Business Central refuses a BOM without lines or with a line it cannot use.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Certified\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5 Production BOM lines",
+      "description": "`productionBomLines`: the rows of a production BOM. Key: `id`. Create, update and delete are allowed while the BOM is not certified. `versionCode` is empty for the BOM itself.",
+      "item": [
+        {
+          "name": "List a BOM's lines",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/productionBomLines?company={{companyId}}&$filter=productionBomNumber eq '{{bomNumber}}' and versionCode eq ''&$orderby=lineNumber",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "productionBomLines"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$filter",
+                  "value": "productionBomNumber eq '{{bomNumber}}' and versionCode eq ''"
+                },
+                {
+                  "key": "$orderby",
+                  "value": "lineNumber"
+                }
+              ]
+            },
+            "description": "The lines of the BOM in `bomNumber`, in their order."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const value = body.value && body.value[0] && body.value[0].id;",
+                  "if (value) pm.collectionVariables.set('bomLineId', value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create a BOM line",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/productionBomLines?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "productionBomLines"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Adds a row. `type` is `Item` or `Production BOM`, `number` the component's number, `lineNumber` the row's position (10000, 20000, ...).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productionBomNumber\": \"{{bomNumber}}\",\n  \"versionCode\": \"\",\n  \"lineNumber\": 10000,\n  \"type\": \"Item\",\n  \"number\": \"{{itemNumber}}\",\n  \"quantityPer\": 2,\n  \"unitOfMeasureCode\": \"PCS\",\n  \"position\": \"1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const value = body.id;",
+                  "if (value) pm.collectionVariables.set('bomLineId', value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update a BOM line",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/productionBomLines({{bomLineId}})?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "productionBomLines({{bomLineId}})"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Changes the fields that are sent.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantityPer\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete a BOM line",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/productionBomLines({{bomLineId}})?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "productionBomLines({{bomLineId}})"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Removes the row."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "6 Assembly BOMs",
+      "description": "`assemblyBomComponents`: the components of an item's assembly BOM (BC's BOM Component table), for items assembled to order or to stock. Key: `id`. An assembly BOM has no header: it belongs to the item `parentItemNumber`, and the item's `assemblyBom` says whether it has one. Also reachable under an item as `items({id})/assemblyBomComponents` and with `$expand=assemblyBomComponents`.",
+      "item": [
+        {
+          "name": "List an item's assembly BOM",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/assemblyBomComponents?company={{companyId}}&$filter=parentItemNumber eq '{{itemNumber}}'&$orderby=lineNumber",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "assemblyBomComponents"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$filter",
+                  "value": "parentItemNumber eq '{{itemNumber}}'"
+                },
+                {
+                  "key": "$orderby",
+                  "value": "lineNumber"
+                }
+              ]
+            },
+            "description": "The components of the item in `itemNumber`, in their order."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const value = body.value && body.value[0] && body.value[0].id;",
+                  "if (value) pm.collectionVariables.set('assemblyLineId', value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Find an item with its assembly BOM",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/items?company={{companyId}}&$filter=number eq '{{itemNumber}}'&$top=1&$select=id,number,description,assemblyPolicy,assemblyBom&$expand=assemblyBomComponents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "items"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$filter",
+                  "value": "number eq '{{itemNumber}}'"
+                },
+                {
+                  "key": "$top",
+                  "value": "1"
+                },
+                {
+                  "key": "$select",
+                  "value": "id,number,description,assemblyPolicy,assemblyBom"
+                },
+                {
+                  "key": "$expand",
+                  "value": "assemblyBomComponents"
+                }
+              ]
+            },
+            "description": "The item with its assembly policy and its components in one call."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const value = body.value && body.value[0] && body.value[0].id;",
+                  "if (value) pm.collectionVariables.set('itemId', value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add a component",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/assemblyBomComponents?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "assemblyBomComponents"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Adds a component to the item's assembly BOM. `type` is `Item` or `Resource`. Without `lineNumber` the extension puts the component last (last line number + 10000).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"parentItemNumber\": \"{{itemNumber}}\",\n  \"type\": \"Item\",\n  \"number\": \"{{componentNumber}}\",\n  \"quantityPer\": 2,\n  \"unitOfMeasureCode\": \"PCS\",\n  \"position\": \"1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const value = body.id;",
+                  "if (value) pm.collectionVariables.set('assemblyLineId', value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update a component",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/assemblyBomComponents({{assemblyLineId}})?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "assemblyBomComponents({{assemblyLineId}})"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Changes the quantity or position of a component.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantityPer\": 3,\n  \"position\": \"2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remove a component",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/assemblyBomComponents({{assemblyLineId}})?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "assemblyBomComponents({{assemblyLineId}})"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Removes the component from the assembly BOM."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7 Item variants",
+      "description": "`itemVariants`: the variants of an item (colour, size, ...). Key: `id`; `code` is unique per item. Also reachable under an item as `items({id})/itemVariants` and with `$expand=itemVariants`.",
+      "item": [
+        {
+          "name": "List an item's variants",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/itemVariants?company={{companyId}}&$filter=itemNumber eq '{{itemNumber}}'&$select=id,itemNumber,code,description,blocked",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "itemVariants"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$filter",
+                  "value": "itemNumber eq '{{itemNumber}}'"
+                },
+                {
+                  "key": "$select",
+                  "value": "id,itemNumber,code,description,blocked"
+                }
+              ]
+            },
+            "description": "The variants of the item in `itemNumber`."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const value = body.value && body.value[0] && body.value[0].id;",
+                  "if (value) pm.collectionVariables.set('variantId', value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Find an item with its variants",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/items?company={{companyId}}&$filter=number eq '{{itemNumber}}'&$top=1&$select=id,number,description&$expand=itemVariants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "items"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$filter",
+                  "value": "number eq '{{itemNumber}}'"
+                },
+                {
+                  "key": "$top",
+                  "value": "1"
+                },
+                {
+                  "key": "$select",
+                  "value": "id,number,description"
+                },
+                {
+                  "key": "$expand",
+                  "value": "itemVariants"
+                }
+              ]
+            },
+            "description": "The item with its variants in one call."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const value = body.value && body.value[0] && body.value[0].id;",
+                  "if (value) pm.collectionVariables.set('itemId', value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Find a variant by code",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/itemVariants?company={{companyId}}&$filter=itemNumber eq '{{itemNumber}}' and code eq '{{variantCode}}'&$top=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "itemVariants"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$filter",
+                  "value": "itemNumber eq '{{itemNumber}}' and code eq '{{variantCode}}'"
+                },
+                {
+                  "key": "$top",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "The variant `variantCode` of the item in `itemNumber`."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const value = body.value && body.value[0] && body.value[0].id;",
+                  "if (value) pm.collectionVariables.set('variantId', value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create a variant",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/itemVariants?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "itemVariants"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Adds the variant `variantCode` to the item.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemNumber\": \"{{itemNumber}}\",\n  \"code\": \"{{variantCode}}\",\n  \"description\": \"Black\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const value = body.id;",
+                  "if (value) pm.collectionVariables.set('variantId', value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update a variant",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/itemVariants({{variantId}})?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "itemVariants({{variantId}})"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Changes the variant's description or blocks it. `itemNumber` and `code` cannot be changed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Black, matt\",\n  \"blocked\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete a variant",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/itemVariants({{variantId}})?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "itemVariants({{variantId}})"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Deletes the variant; Business Central refuses it while ledger entries use it."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "8 Next numbers",
+      "description": "`nextNumbers`: draws the next numbers of a No. Series through Business Central's own No. Series logic, so two callers never get the same number. A POST is the only verb; every call uses up the numbers it answers.",
+      "item": [
+        {
+          "name": "Draw the next number",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/nextNumbers?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "nextNumbers"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Draws one number of the series `seriesCode` and answers it in `number`. An unknown series answers 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"seriesCode\": \"{{seriesCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Draw several numbers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/nextNumbers?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "nextNumbers"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Draws `count` numbers (1 to 100) at once: `number` is the first, `numbers` all of them, comma-separated.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"seriesCode\": \"{{seriesCode}}\",\n  \"count\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "9 Lookups",
+      "description": "Lists to choose a code from. The first three are the extension's (read-only); the others are Business Central's standard API v2.0, which answers at the same base URL.",
+      "item": [
+        {
+          "name": "Routing links",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/routingLinks?company={{companyId}}&$select=code,description",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "routingLinks"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$select",
+                  "value": "code,description"
+                }
+              ]
+            },
+            "description": "The routing link codes a BOM line may carry."
+          },
+          "response": []
+        },
+        {
+          "name": "General product posting groups",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/genProductPostingGroups?company={{companyId}}&$select=code,description",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "genProductPostingGroups"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$select",
+                  "value": "code,description"
+                }
+              ]
+            },
+            "description": "The codes for an item's `genProdPostingGroup`."
+          },
+          "response": []
+        },
+        {
+          "name": "Inventory posting groups",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coolorange/powergate/v1.0/inventoryPostingGroups?company={{companyId}}&$select=code,description",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coolorange",
+                "powergate",
+                "v1.0",
+                "inventoryPostingGroups"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$select",
+                  "value": "code,description"
+                }
+              ]
+            },
+            "description": "The codes for an item's `inventoryPostingGroup`."
+          },
+          "response": []
+        },
+        {
+          "name": "Units of measure (standard API)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v2.0/unitsOfMeasure?company={{companyId}}&$select=code,displayName",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v2.0",
+                "unitsOfMeasure"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$select",
+                  "value": "code,displayName"
+                }
+              ]
+            },
+            "description": "The codes for `baseUnitOfMeasure` and `unitOfMeasureCode`."
+          },
+          "response": []
+        },
+        {
+          "name": "Item categories (standard API)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v2.0/itemCategories?company={{companyId}}&$select=code,displayName",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v2.0",
+                "itemCategories"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$select",
+                  "value": "code,displayName"
+                }
+              ]
+            },
+            "description": "The codes for an item's `itemCategoryCode`."
+          },
+          "response": []
+        },
+        {
+          "name": "Vendors (standard API)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v2.0/vendors?company={{companyId}}&$select=number,displayName&$top=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v2.0",
+                "vendors"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$select",
+                  "value": "number,displayName"
+                },
+                {
+                  "key": "$top",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "The numbers for an item's `vendorNumber`."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "10 Documents (standard API)",
+      "description": "Files attached to an item. These are Business Central's own `documentAttachments` of the standard API v2.0; the extension adds nothing here.",
+      "item": [
+        {
+          "name": "List an item's attachments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v2.0/documentAttachments?company={{companyId}}&$filter=parentType eq 'Item' and parentId eq {{itemId}}&$select=id,fileName",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v2.0",
+                "documentAttachments"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                },
+                {
+                  "key": "$filter",
+                  "value": "parentType eq 'Item' and parentId eq {{itemId}}"
+                },
+                {
+                  "key": "$select",
+                  "value": "id,fileName"
+                }
+              ]
+            },
+            "description": "The files attached to the item in `itemId`."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const value = body.value && body.value[0] && body.value[0].id;",
+                  "if (value) pm.collectionVariables.set('attachmentId', value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create an attachment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v2.0/documentAttachments?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v2.0",
+                "documentAttachments"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Creates the attachment's row; its content follows with the next request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"parentType\": \"Item\",\n  \"parentId\": \"{{itemId}}\",\n  \"fileName\": \"drawing.pdf\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const value = body.id;",
+                  "if (value) pm.collectionVariables.set('attachmentId', value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Write the attachment's content",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/pdf"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v2.0/documentAttachments({{attachmentId}})/attachmentContent?company={{companyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v2.0",
+                "documentAttachments({{attachmentId}})",
+                "attachmentContent"
+              ],
+              "query": [
+                {
+                  "key": "company",
+                  "value": "{{companyId}}"
+                }
+              ]
+            },
+            "description": "Uploads the file. Choose the file as the body and set `Content-Type` to its type.",
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": ""
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
